@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Checkers - Canvas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            background: #020617;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            font-family: Noto Sans Lao;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            font-family: Noto Sans Lao;
+
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            color: #333;
+            padding: 40px;
+            border-radius: 15px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: slideIn 0.3s ease-out;
+            font-family: Noto Sans Lao;
+
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            color: #2c3e50;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-size: 2em;
+        }
+
+        .modal-content h3 {
+            color: #34495e;
+            margin-top: 25px;
+            margin-bottom: 15px;
+            font-size: 1.4em;
+        }
+
+        .modal-content p,
+        .modal-content ul {
+            line-height: 1.8;
+            color: #555;
+            font-size: 1.05em;
+        }
+
+        .modal-content ul {
+            padding-left: 25px;
+        }
+
+        .modal-content li {
+            margin: 12px 0;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 35px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 25px;
+            transition: color 0.3s;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .instructor {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 25px;
+            margin: 25px 0;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .instructor h3 {
+            color: white;
+            margin: 0 0 15px 0;
+        }
+
+        .team-member {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .team-member strong {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1em;
+            opacity: 0.95;
+        }
+
+        .editable-field {
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0.25);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-family: "Inconsolata", monospace;
+            color: white;
+            font-size: 1.05em;
+        }
+
+        .editable-field::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .instructor .editable-field {
+            background-color: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .save-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-family: "Inconsolata", monospace;
+        }
+
+        .save-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .emoji {
+            font-size: 1.3em;
+            margin-right: 8px;
+        }
+
+        .modal-content strong {
+            color: inherit;
+        }
+
+        /* Info Buttons */
+        #info-buttons {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 5;
+        }
+
+        #info-buttons button {
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.95em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: Noto Sans Lao;
+        }
+
+        #info-buttons button:hover {
+            background-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .modal-content {
+                padding: 25px;
+            }
+
+            .modal-content h2 {
+                font-size: 1.5em;
+            }
+
+            #info-buttons button {
+                padding: 8px 15px;
+                font-size: 0.85em;
+            }
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            color: white;
+            background: transparent;
+            font-family: "Inconsolata", monospace;
+            padding: 10px;
+            font-size: 1em;
+        }
+
+        button:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+
+        canvas {
+            background: #0f172a;
+            border-radius: 16px;
+        }
+
+        button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #38bdf8, #8b5cf6);
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .ui {
+            position: absolute;
+            top: 16px;
+            display: flex;
+            gap: 12px;
+        }
+
+        /* END SCREEN */
+        #endScreen {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        #endPanel {
+            background: #020617;
+            padding: 28px 36px;
+            border-radius: 20px;
+            text-align: center;
+            width: 320px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
+        }
+
+        #endPanel h2 {
+            margin-top: 0
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="ui">
+        <button onclick="startGame('AI')">VS Computer</button>
+        <button onclick="startGame('PVP')">2 Players</button>
+    </div>
+
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div id="endScreen">
+        <div id="endPanel"></div>
+    </div>
+
+    <audio id="moveSound">
+        <source src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg">
+        <audio id="winSound">
+            <source src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg" type="audio/ogg">
+        </audio>
+        <audio id="loseSound">
+            <source src="https://actions.google.com/sounds/v1/cartoon/boing.ogg" type="audio/ogg">
+        </audio>
+
+    </audio>
+    
+    <script>
+        /**
+        * เปิด Modal ข้อมูลกลุ่ม
+        * แสดงชื่ออาจารย์และสมาชิกในกลุ่ม
+        */
+        function openTeamModal() {
+            document.getElementById('team-modal').classList.add('active');
+        }
+
+        /**
+         * ปิด Modal ข้อมูลกลุ่ม
+         */
+        function closeTeamModal() {
+            document.getElementById('team-modal').classList.remove('active');
+        }
+
+        /**
+         * เปิด Modal วิธีการเล่น
+         * แสดงคำแนะนำและวิธีเล่นเกม
+         */
+        function openHowToModal() {
+            document.getElementById('howto-modal').classList.add('active');
+        }
+
+        /**
+         * ปิด Modal วิธีการเล่น
+         */
+        function closeHowToModal() {
+            document.getElementById('howto-modal').classList.remove('active');
+        }
+
+
+        /**
+         * Event Listener สำหรับปิด Modal เมื่อคลิกพื้นหลังด้านนอก
+         */
+        window.addEventListener('click', function (event) {
+            const teamModal = document.getElementById('team-modal');
+            const howtoModal = document.getElementById('howto-modal');
+
+            // ถ้าคลิกที่พื้นหลังของ modal ให้ปิด modal
+            if (event.target === teamModal) {
+                closeTeamModal();
+            }
+            if (event.target === howtoModal) {
+                closeHowToModal();
+            }
+        });
+        // ຮັບ canvas ແລະ context ສໍາລັບການວາດ
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+
+        // ຂະໜາດເຄລຊ (CELL) ສໍາລັບແຖວ/ຄອລຳໂຕະ ແລະ offset ຈາກເມືອງ
+        const CELL = 60, OFFSET_X = 240, OFFSET_Y = 30;
+
+        // ================== STATE / ສະຖານະ ==================
+        let board = [],        // ບອດເກມ 8x8 ຈະເກັບຫມາກທັງ RED ແລະ BLUE
+            selected = null,   // ຕຳແໜ່ງຫມາກທີ່ຜູ້ເລືອກ
+            turn = "RED",      // ເທິນ ວ່າ RED ຫຼື BLUE ກຳລັງເດີນ
+            mode = "AI",       // ໂມດເກມ: "AI" ຫຼື "PVP"
+            anim = null;       // ສະຖານະ animation ຕຳແໜ່ງຫມາກກຳລັງເດີນ
+
+        // ສະຖິຕິການກິນຫມາກ
+        let stats = { RED: { eat: 0 }, BLUE: { eat: 0 } };
+
+        // ================== INIT BOARD ==================
+        // ຟັງຊັນສ້າງ board ເລີ່ມຕົ້ນ ກຳນົດຫມາກ RED ແລະ BLUE
+        function initBoard() {
+            // ສ້າງ array 8x8 ກວ້າງ
+            board = Array.from({ length: 8 }, () => Array(8).fill(null));
+
+            // ເກັບ BLUE ສໍາລັບແນວຫນ້າ 2 ແຖວ
+            for (let r = 0; r < 2; r++)
+                for (let c = 0; c < 8; c++)
+                    if ((r + c) % 2) board[r][c] = { color: "BLUE", king: false };
+
+            // ເກັບ RED ສໍາລັບແນວຫຼັງ 2 ແຖວ
+            for (let r = 6; r < 8; r++)
+                for (let c = 0; c < 8; c++)
+                    if ((r + c) % 2) board[r][c] = { color: "RED", king: false };
+        }
+
+        // ================== DRAW BOARD ==================
+        // ຟັງຊັນວາດແຖວເກມ (background)
+        function drawBoard() {
+            for (let r = 0; r < 8; r++)
+                for (let c = 0; c < 8; c++) {
+                    ctx.fillStyle = (r + c) % 2 ? "#334155" : "#cbd5e1"; // ສີເຂັ້ມ ຫຼື ສີແຈ
+                    ctx.fillRect(OFFSET_X + c * CELL, OFFSET_Y + r * CELL, CELL, CELL);
+                }
+        }
+
+        // ================== DRAW PIECE ==================
+        // ຟັງຊັນວາດຫມາກ
+        function drawPiece(r, c, p) {
+            const x = OFFSET_X + c * CELL + CELL / 2;
+            const y = OFFSET_Y + r * CELL + CELL / 2;
+            ctx.beginPath();
+            ctx.arc(x, y, CELL * 0.35, 0, Math.PI * 2); // ເຮັດເປັນວົງກົງ
+            ctx.fillStyle = p.color === "RED" ? "#ef4444" : "#3b82f6"; // ສີເຫມາກ
+            ctx.fill();
+
+            // ເພີ່ມ 👑 ສຳລັບ king
+            if (p.king) {
+                ctx.fillStyle = "gold";
+                ctx.font = "20px serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("👑", x, y);
+            }
+
+            // ຖ້າເປັນ selected ວາງວົງສີເຫຼືອງ
+            if (selected && selected.r === r && selected.c === c) {
+                ctx.strokeStyle = "yellow";
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            }
+        }
+
+        // ================== DRAW UI ==================
+        // ຟັງຊັນສະແດງຂໍ້ມູນ UI ເທິນ + ໂມດ
+        function drawUI() {
+            ctx.fillStyle = "white";
+            ctx.font = "18px Segoe UI";
+            ctx.textAlign = "left";
+            ctx.fillText(`ໂຫມດ: ${mode === "AI" ? "VS Computer" : "2 Players"}`, 20, 30);
+            ctx.fillText(`ຣີເທີນ: ${turn}`, 20, 55);
+            ctx.fillText(`RED ກິນ: ${stats.RED.eat}`, 20, 80);
+            ctx.fillText(`BLUE ກິນ: ${stats.BLUE.eat}`, 20, 105);
+        }
+
+        // ================== RENDER ==================
+        // ຟັງຊັນ render ເພື່ອວາດບອດ, ຫມາກ, ແລະ UI
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height); // ລ້າງ canvas
+            drawBoard();
+            for (let r = 0; r < 8; r++)
+                for (let c = 0; c < 8; c++)
+                    if (board[r][c]) drawPiece(r, c, board[r][c]);
+            drawUI(); // ສະແດງ UI
+        }
+
+        // ================== LOGIC ==================
+        // ຟັງຊັນກຳນົດ directions ການເດີນ
+        function directions(p) {
+            return p.king ? [[1, 1], [1, -1], [-1, 1], [-1, -1]] :
+                p.color === "RED" ? [[-1, 1], [-1, -1]] : [[1, 1], [1, -1]];
+        }
+
+        // ຟັງຊັນຄຳນວນ moves ແລະ captures
+        function getMoves(r, c) {
+            const p = board[r][c]; let moves = [], caps = [];
+            for (const [dr, dc] of directions(p)) {
+                let s = 1;
+                while (true) {
+                    let nr = r + dr * s, nc = c + dc * s;
+                    if (nr < 0 || nc < 0 || nr >= 8 || nc >= 8) break;
+                    if (!board[nr][nc]) moves.push({ r: nr, c: nc }); // ເຄື່ອນໄປຫວ່າງ
+                    else {
+                        if (board[nr][nc].color !== p.color) { // ກິນໄດ້
+                            let jr = nr + dr, jc = nc + dc;
+                            if (jr >= 0 && jc >= 0 && jr < 8 && jc < 8 && !board[jr][jc])
+                                caps.push({ r: jr, c: jc, cr: nr, cc: nc });
+                        }
+                        break;
+                    }
+                    if (!p.king) break; // ຕົກແບບບໍ່ເປັນ king ເດີນຄືນຫຼືຫນ້າໄດ້ພາຍໃນ step ດຽວ
+                    s++;
+                }
+            }
+            return { moves, caps };
+        }
+
+        // ຟັງຊັນເຊັກວ່າມີ capture ທີ່ຈະກິນໄດ້
+        function hasAnyCapture(color) {
+            for (let r = 0; r < 8; r++)
+                for (let c = 0; c < 8; c++)
+                    if (board[r][c]?.color === color && getMoves(r, c).caps.length)
+                        return true;
+            return false;
+        }
+
+        // ================== MOVE ANIMATION ==================
+        function animateMove(from, to, cb) {
+            let t = 0; anim = true;
+            (function step() {
+                t += 0.1;
+                if (t >= 1) { anim = null; cb(); return; }
+                render();
+                const fx = OFFSET_X + from.c * CELL + CELL / 2,
+                    fy = OFFSET_Y + from.r * CELL + CELL / 2,
+                    tx = OFFSET_X + to.c * CELL + CELL / 2,
+                    ty = OFFSET_Y + to.r * CELL + CELL / 2;
+                ctx.beginPath();
+                ctx.arc(fx + (tx - fx) * t, fy + (ty - fy) * t, CELL * 0.35, 0, Math.PI * 2);
+                ctx.fillStyle = board[from.r][from.c].color === "RED" ? "#ef4444" : "#3b82f6";
+                ctx.fill();
+                ctx.strokeStyle = "yellow"; ctx.lineWidth = 4; ctx.stroke(); // ວົງສີເຫຼືອງ
+                requestAnimationFrame(step);
+            })();
+        }
+
+        // ================== CLICK ==================
+        canvas.addEventListener("click", e => {
+            if (anim) return; // ຖ້າ animation ກຳລັງເດີນຢູ່ຫຼິ້ນ click ບໍ່ໄດ້
+            const rect = canvas.getBoundingClientRect();
+            const c = Math.floor((e.clientX - rect.left - OFFSET_X) / CELL);
+            const r = Math.floor((e.clientY - rect.top - OFFSET_Y) / CELL);
+            if (r < 0 || c < 0 || r >= 8 || c >= 8) return;
+
+            if (board[r][c]?.color === turn) { selected = { r, c }; render(); return; } // ເລືອກຫມາກ
+            if (!selected) return;
+
+            const m = getMoves(selected.r, selected.c);
+            const cap = m.caps.find(x => x.r === r && x.c === c);
+            const mov = m.moves.find(x => x.r === r && x.c === c);
+
+            if (hasAnyCapture(turn) && !cap) return; // ບັງຄັບກິນເມື່ອມີ
+
+            if (cap || mov) {
+                const f = { ...selected };
+                animateMove(f, { r, c }, () => {
+                    board[r][c] = board[f.r][f.c];
+                    board[f.r][f.c] = null;
+                    if (cap) { board[cap.cr][cap.cc] = null; stats[turn].eat++; }
+                    if (turn === "RED" && r === 0 || turn === "BLUE" && r === 7) board[r][c].king = true; // ເປັນ king
+                    document.getElementById("moveSound").play();
+                    selected = null;
+                    checkGameEnd();
+                    turn = turn === "RED" ? "BLUE" : "RED";
+                    render();
+                    if (mode === "AI" && turn === "BLUE") setTimeout(aiMove, 500);
+                });
+            }
+        });
+
+        // ================== AI MOVE ==================
+        function aiMove() {
+            let list = [];
+            for (let r = 0; r < 8; r++)
+                for (let c = 0; c < 8; c++)
+                    if (board[r][c]?.color === "BLUE") {
+                        const m = getMoves(r, c);
+                        m.caps.forEach(x => list.push({ from: { r, c }, ...x, cap: true }));
+                        if (!m.caps.length) m.moves.forEach(x => list.push({ from: { r, c }, ...x }));
+                    }
+            if (!list.length) return;
+            const m = list[Math.floor(Math.random() * list.length)];
+            animateMove(m.from, { r: m.r, c: m.c }, () => {
+                board[m.r][m.c] = board[m.from.r][m.from.c];
+                board[m.from.r][m.from.c] = null;
+                if (m.cap) { board[m.cr][m.cc] = null; stats.BLUE.eat++; }
+                if (m.r === 7) board[m.r][m.c].king = true;
+                document.getElementById("moveSound").play();
+                checkGameEnd();
+                turn = "RED"; render();
+            });
+        }
+
+        // ================== END GAME ==================
+        function checkGameEnd() {
+            let r = 0, b = 0;
+            board.flat().forEach(p => {
+                if (p?.color === "RED") r++;
+                if (p?.color === "BLUE") b++;
+            });
+            if (!r) endGame("BLUE", "ຫມາກດ້າມຜູ້ຫຼິ້ນຫມົດ");
+            if (!b) endGame("RED", "ຫມາກດ້າມຝ່າຍກົງກັນຂ້າມຫມົດ");
+        }
+
+        function endGame(winner, reason) {
+            // ຫຼິ້ນສຽງຕາມຝ່າຍຊະນະ
+            if (winner === "RED") {
+                document.getElementById("winSound").play();
+            } else {
+                document.getElementById("loseSound").play();
+            }
+
+            // ສະແດງ overlay ຈົບເກມ
+            document.getElementById("endPanel").innerHTML = `
+            <h2>${winner === "RED" ? "ຊະນະ 🎉" : "ແພ້ 😢"}</h2>
+            <p><b>ໂຫມດ:</b> ${mode}</p>
+            <p><b>ຝ່າຍຊະນະ:</b> ${winner}</p>
+            <p>${reason}</p>
+            <hr>
+            <p>RED ກິນ: ${stats.RED.eat}</p>
+            <p>BLUE ກິນ: ${stats.BLUE.eat}</p>
+            <button onclick="startGame(mode)">ຫຼິ້ນໃຫມ່</button>
+            `;
+            document.getElementById("endScreen").style.display = "flex";
+        }
+
+
+        // ================== START GAME ==================
+        function startGame(m) {
+            mode = m; turn = "RED"; selected = null;
+            stats = { RED: { eat: 0 }, BLUE: { eat: 0 } };
+            document.getElementById("endScreen").style.display = "none";
+            initBoard(); render();
+        }
+
+        // ເລີ່ມການກິນຫມາກ
+        initBoard(); render();
+
+    </script>
+
+</body>
+
+</html>
